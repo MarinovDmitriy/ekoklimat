@@ -7,7 +7,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function isAllowed() {
-      let ALLOWED = ['email1@example.com', 'email2@example.com'];
+      let ALLOWED = ['marinov.dmitriy.20@gmail.com', 'marinovsaha4@gmail.com'];
       return request.auth != null
         && request.auth.token.email != null
         && request.auth.token.email.lower() in ALLOWED;
