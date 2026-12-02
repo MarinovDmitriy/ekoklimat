@@ -1,0 +1,25 @@
+rules_version = '2';
+
+// EkoKlimat Pro — доступ до спільної бази teams/main/... лише для двох email.
+// Впишіть свої email малими літерами (як у Firebase Authentication → Users),
+// потім: Firebase Console → Firestore Database → Rules → вставити цей файл → Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAllowed() {
+      let ALLOWED = ['email1@example.com', 'email2@example.com'];
+      return request.auth != null
+        && request.auth.token.email != null
+        && request.auth.token.email.lower() in ALLOWED;
+    }
+
+    match /teams/{teamId}/{document=**} {
+      allow read, write: if isAllowed();
+    }
+
+    // Усе інше закрито.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
