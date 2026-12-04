@@ -1,6 +1,6 @@
 /* EkoKlimat Pro service worker: keeps the app shell (and the libraries it loads) available offline.
    Firestore and Auth traffic is never touched — Firebase handles its own offline cache. */
-const VERSION='ek-v2';
+const VERSION='ek-v3';
 const SHELL = VERSION + '-shell';
 const RUNTIME = VERSION + '-runtime';
 const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
