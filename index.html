@@ -369,6 +369,41 @@ textarea.copybox{min-height:150px;font-family:var(--f-mono);font-size:13px}
 .splash .logo{font-size:34px}
 pre.cfg{background:var(--surface2);border-radius:12px;padding:12px;font-family:var(--f-mono);font-size:12px;overflow-x:auto;margin:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after,::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
+
+/* ===== плавніші анімації (2026-12) ===== */
+::view-transition-old(root),::view-transition-new(root){animation-duration:.42s;animation-timing-function:cubic-bezier(.22,.9,.24,1)}
+::view-transition-old(root){animation-duration:.26s;animation-timing-function:cubic-bezier(.4,0,1,1)}
+@keyframes vtInR{from{transform:translateX(14%);opacity:0}}
+@keyframes vtOutL{to{transform:translateX(-6%);opacity:0}}
+@keyframes vtInL{from{transform:translateX(-14%);opacity:0}}
+@keyframes vtOutR{to{transform:translateX(6%);opacity:0}}
+/* панель вкладок не «двоїться» під час переходу — анімується сама плашка */
+::view-transition-old(tabs){display:none}
+::view-transition-new(tabs){animation:none}
+::view-transition-group(tabs){animation:none}
+.tabs .in-tabs{position:relative;isolation:isolate}
+.tabs .tpill{position:absolute;z-index:-1;top:8px;bottom:8px;left:8px;width:calc((100% - 16px)/3);border-radius:16px;background:var(--surface2);
+  transform:translateX(calc(var(--ti,0)*100%));transition:transform .5s cubic-bezier(.34,1.32,.5,1)}
+.tabs button.on{background:none}
+.tabs button{transition:color .3s}
+.tabs button svg{transition:transform .45s cubic-bezier(.34,1.6,.5,1),color .3s}
+.tabs button.on svg{transform:translateY(-2px) scale(1.08)}
+.tabs button:active svg{transform:scale(.86)}
+/* шторки: відкриття з легкою пружиною, закриття плавно вниз, вміст проявляється по черзі */
+.sheet{animation:sheetIn .5s cubic-bezier(.2,1.08,.3,1)}
+.lyr.out .scrim{animation:fadeOut .3s ease forwards}
+.lyr.out .sheet{animation:sheetOut .3s cubic-bezier(.45,0,.75,.3) forwards}
+.sheet-b>*{animation:fadeUp .42s cubic-bezier(.2,.8,.2,1) both}
+.sheet-b>*:nth-child(2){animation-delay:.03s}.sheet-b>*:nth-child(3){animation-delay:.06s}.sheet-b>*:nth-child(4){animation-delay:.09s}
+.sheet-b>*:nth-child(5){animation-delay:.12s}.sheet-b>*:nth-child(n+6){animation-delay:.15s}
+.lyr.swap .sheet{animation:none}.lyr.swap .scrim{animation:none}
+.lyr.swap .sheet-h,.lyr.swap .sheet-b{animation:fadeUp .3s cubic-bezier(.2,.8,.2,1)}
+/* натискання: швидко вниз, назад — з пружинкою */
+.btn,.chip,.ico,.back,.key,.pick,.prow,.thumb,.tabs button,.rb,.kind,.link,.ccard{transition:transform .38s cubic-bezier(.34,1.5,.5,1),background-color .2s,border-color .2s,color .2s,box-shadow .2s}
+.btn:active,.chip:active,.ico:active,.back:active,.key:active,.pick:active,.prow:active,.thumb:active,.rb:active,.kind:active,.ccard:active{transition-duration:.1s;transition-timing-function:ease-out}
+.ccard:active{transform:scale(.985)}
+.toast{transition:opacity .3s ease,transform .5s cubic-bezier(.34,1.4,.5,1)}
+@media (prefers-reduced-motion:reduce){.tabs .tpill,.sheet,.sheet-b>*,.toast{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -743,7 +778,9 @@ function render(){
   v.innerHTML=UI.cid?clientView(getC(UI.cid)):({clients:clientsView,prices:pricesView,calc:calcView,settings:settingsView})[UI.tab]();
   if(UI.anim){UI.anim=false;const cl=$('#clist');if(cl){cl.classList.add('stagger');setTimeout(()=>cl.classList.remove('stagger'),900);}const f=$('.fab');if(f)f.classList.add('pop');}
   $('#tabs').hidden=!!UI.cid;
-  $('#tabs').innerHTML='<div class="in-tabs">'+TABS.map(t=>`<button data-act="tab" data-v="${t[0]}" class="${UI.tab===t[0]?'on':''}" aria-label="${t[1]}">${ic(t[0])}<span>${t[1]}</span></button>`).join('')+'</div>';
+  {const ti=Math.max(0,TABS.findIndex(x=>x[0]===UI.tab)),box=$('#tabs .in-tabs');
+   if(box&&box.children.length===TABS.length+1){box.style.setProperty('--ti',ti);[...box.querySelectorAll('button')].forEach(b=>b.classList.toggle('on',b.dataset.v===UI.tab));}
+   else $('#tabs').innerHTML=`<div class="in-tabs" style="--ti:${ti}"><i class="tpill" aria-hidden="true"></i>`+TABS.map(t=>`<button data-act="tab" data-v="${t[0]}" class="${UI.tab===t[0]?'on':''}" aria-label="${t[1]}">${ic(t[0])}<span>${t[1]}</span></button>`).join('')+'</div>';}
   if(!UI.cid&&UI.tab==='calc'){if(UI.calc==='basic')updDisp();else runCalc();}
   if(!UI.cid&&UI.tab==='settings'){fillSettingsAsync();}
   if(UI.cid)mountClient();
@@ -1114,8 +1151,10 @@ function runCalc(){
 /* ---------- sheets and toast ---------- */
 let vUrls=[];
 function openSheet(title,html,mount){
+  const swap=!!$('#layer .lyr:not(.out)');
   closeSheet(true);
   $('#layer').innerHTML=`<div class="lyr"><div class="scrim" data-act="closeSheet"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="grab" aria-hidden="true"></div><div class="sheet-h"><b>${esc(title)}</b><button class="ico" data-act="closeSheet" aria-label="Закрити">✕</button></div><div class="sheet-b" id="sheetBody">${html}</div></div></div>`;
+  if(swap){const l=$('#layer .lyr');if(l)l.classList.add('swap');}
   document.body.classList.add('noscroll');
   if(mount)mount($('#sheetBody'));
 }
@@ -1127,7 +1166,7 @@ function closeSheet(instant){
   const revoke=()=>old.forEach(u=>{try{URL.revokeObjectURL(u);}catch(e){}});
   if(!w){revoke();}
   else if(instant===true||RM()){L.innerHTML='';revoke();}
-  else{w.classList.add('out');w.style.pointerEvents='none';w.querySelectorAll('video').forEach(v=>{try{v.pause();}catch(e){}});setTimeout(()=>{w.remove();revoke();},230);}
+  else{w.classList.add('out');w.style.pointerEvents='none';w.querySelectorAll('video').forEach(v=>{try{v.pause();}catch(e){}});setTimeout(()=>{w.remove();revoke();},300);}
   if(pendingRender&&!isEditing()){pendingRender=false;render();}
 }
 /* swipe a sheet down by its handle/header to close it */
@@ -1430,7 +1469,7 @@ function updateTotalsUI(c){
 }
 
 const ACT={
-  tab(b){if(UI.tab===b.dataset.v&&!UI.cid){window.scrollTo({top:0,behavior:'smooth'});return;}buzz(6);nav('',()=>{UI.tab=b.dataset.v;UI.cid=null;if(UI.tab!=='calc')UI.ctx=null;UI.anim=true;render();window.scrollTo(0,0);});},
+  tab(b){if(UI.tab===b.dataset.v&&!UI.cid){window.scrollTo({top:0,behavior:'smooth'});return;}buzz(6);const _o=TABS.findIndex(x=>x[0]===UI.tab),_n=TABS.findIndex(x=>x[0]===b.dataset.v);nav(UI.cid?'back':(_n>_o?'fwd':'back'),()=>{UI.tab=b.dataset.v;UI.cid=null;if(UI.tab!=='calc')UI.ctx=null;UI.anim=true;render();window.scrollTo(0,0);});},
   back(){
     const id=UI.cid;
     nav('back',()=>{UI.cid=null;UI.anim=false;render();
@@ -1851,7 +1890,7 @@ function estText(e){
   if(c.address)L.push('Адреса: '+c.address);
   if(c.date)L.push('Дата робіт: '+new Date(c.date+'T00:00:00').toLocaleDateString('uk-UA'));
   let i=0;
-  e.groups.forEach(g=>{L.push('');L.push(g.title+':');g.rows.forEach(l=>{i++;L.push(i+'. '+(l.name||'Без назви')+' — '+nf.format(num(l.qty))+' '+(l.unit||'')+' × '+nf.format(num(l.price))+' = '+e.money(num(l.qty)*num(l.price)));});});
+  e.groups.forEach(g=>{L.push('');if(e.groups.length>1)L.push(g.title+':');g.rows.forEach(l=>{i++;L.push(i+'. '+(l.name||'Без назви')+' — '+nf.format(num(l.qty))+' '+(l.unit||'')+' × '+nf.format(num(l.price))+' = '+e.money(num(l.qty)*num(l.price)));});});
   if(e.meas.length){L.push('');L.push('Розміри:');e.meas.forEach(m=>L.push('• '+m.label+': '+m.val+(m.unit?' '+m.unit:'')));}
   L.push('');totalRows(e).forEach(r=>L.push(r[0]+': '+r[1]));
   return L.join('\n');
@@ -1945,7 +1984,7 @@ function pdfDoc(e){
   const c=e.c,body=[[{text:'№',style:'th'},{text:'Найменування',style:'th'},{text:'Од.',style:'th'},{text:'К-сть',style:'th',alignment:'right'},{text:'Ціна',style:'th',alignment:'right'},{text:'Сума',style:'th',alignment:'right'}]];
   let i=0;
   e.groups.forEach(g=>{
-    body.push([{text:g.title,colSpan:6,bold:true,fillColor:'#EEF7E2'},{},{},{},{},{}]);
+    if(e.groups.length>1)body.push([{text:g.title,colSpan:6,bold:true,fillColor:'#EEF7E2'},{},{},{},{},{}]);
     g.rows.forEach(l=>{i++;body.push([String(i),l.name||'Без назви',l.unit||'',{text:nf.format(num(l.qty)),alignment:'right'},{text:nf.format(num(l.price)),alignment:'right'},{text:nf.format(r2(num(l.qty)*num(l.price))),alignment:'right'}]);});
   });
   const info=[];
@@ -1986,7 +2025,7 @@ async function docxBlob(e){
   const rows=[`<w:tr>${cell('№',W[0],H)}${cell('Найменування',W[1],H)}${cell('Од.',W[2],H)}${cell('К-сть',W[3],{...H,al:'right'})}${cell('Ціна',W[4],{...H,al:'right'})}${cell('Сума',W[5],{...H,al:'right'})}</w:tr>`];
   let i=0;
   e.groups.forEach(g=>{
-    rows.push(`<w:tr>${cell(g.title,W.reduce((a,b)=>a+b,0),{b:1,fill:'EEF7E2',span:6})}</w:tr>`);
+    if(e.groups.length>1)rows.push(`<w:tr>${cell(g.title,W.reduce((a,b)=>a+b,0),{b:1,fill:'EEF7E2',span:6})}</w:tr>`);
     g.rows.forEach(l=>{i++;rows.push(`<w:tr>${cell(String(i),W[0])}${cell(l.name||'Без назви',W[1])}${cell(l.unit||'',W[2])}${cell(nf.format(num(l.qty)),W[3],{al:'right'})}${cell(nf.format(num(l.price)),W[4],{al:'right'})}${cell(nf.format(r2(num(l.qty)*num(l.price))),W[5],{al:'right'})}</w:tr>`);});
   });
   parts+=tbl(W,rows,true);
