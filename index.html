@@ -1026,7 +1026,8 @@ function totals(c){
 
 /* ---------- expressions ---------- */
 function evalExpr(s){
-  let t=String(s||'').replace(/,/g,'.').replace(/[×xх]/gi,'*').replace(/÷/g,'/').replace(/−/g,'-').trim();
+  let t=String(s||'').replace(/,/g,'.').replace(/[×xх]/gi,'*').replace(/[÷:]/g,'/').replace(/−/g,'-').trim();
+  t=t.replace(/(\d)[\s\u00a0\u202f]+(?=\d)/g,'$1').replace(/(^|[^\d.])0+(?=\d)/g,'$1'); /* «1 000» → 1000, «08» → 8 */
   if(!t||!/^[0-9+\-*/().\s]+$/.test(t))return null;
   try{const r=Function('"use strict";return ('+t+')')();return isFinite(r)?r:null;}catch(e){return null;}
 }
@@ -1202,7 +1203,7 @@ function totalsHTML(c){
     <div class="r"><span>Виїзд, доставка</span><input class="in num" inputmode="decimal" data-c="extra" value="${esc(numStr(c.extra))}" aria-label="Додаткові витрати"></div>
     <div class="r big"><span>Разом</span><b data-t="total" data-v="${t.total}">${esc(money(t.total))}</b></div>
     <div class="r"><span>Передоплата</span><input class="in num" inputmode="decimal" data-c="prepaid" value="${esc(numStr(c.prepaid))}" aria-label="Передоплата"></div>
-    <div class="r due"><span>До сплати</span><b data-t="due">${esc(money(t.due))}</b></div>
+    <div class="r due"><span data-t="duel">${t.due<0?'Переплата':'До сплати'}</span><b data-t="due">${esc(money(Math.abs(t.due)))}</b></div>
   </div>`;
 }
 const PRESETS=[['Довжина','м'],['Ширина','м'],['Висота','м'],['Площа','м²'],['Вікно','м²'],['Двері','м²'],['До щитка','м'],['Кут даху','°'],['Азимут','°']];
@@ -1438,6 +1439,9 @@ async function fillSettingsAsync(){
 /* ---------- calculators ---------- */
 const CALCS=[['basic','Звичайний'],['area','Площа'],['solar','Сонячні панелі'],['batt','Акумулятори'],['inv','Інвертор'],['cable','Кабель'],['heat','Опалення']];
 const STD_CABLE=[1.5,2.5,4,6,10,16,25,35,50,70,95,120];
+/* тривало допустимий струм, А: дві одножильні в трубі (ПУЕ, табл. 1.3.4 мідь / 1.3.5 алюміній) */
+const AMP_CU={1.5:19,2.5:27,4:38,6:46,10:70,16:85,25:115,35:135,50:175,70:215,95:260,120:300};
+const AMP_AL={2.5:20,4:28,6:36,10:50,16:60,25:85,35:100,50:140,70:175,95:215,120:245};
 const CF={
   area:{hint:'Підлога, стіни та матеріал із запасом.',f:[['l','Довжина кімнати, м',5],['w','Ширина кімнати, м',4],['h','Висота стелі, м',2.7],['open','Вікна та двері, м²',3],['res','Запас матеріалу, %',10]],
     run(v){const fl=v.l*v.w,per=2*(v.l+v.w),walls=Math.max(0,per*v.h-v.open),k=1+v.res/100;
@@ -1453,6 +1457,7 @@ const CF={
       if(maxS<minS||maxS<1){warn.push('Панель не підходить до входу інвертора: допустимий діапазон стрінга порожній.');}
       else{let k=0;for(let i=maxS;i>=minS;i--){if(n%i===0){k=i;break;}}
         if(k)out.push({l:'Схема',s:(n/k)+' × '+k+' панелей'});
+        else if(n<minS)warn.push('Для одного стрінга потрібно щонайменше '+minS+' '+plur(minS,'панель','панелі','панелей')+' (мінімальна напруга MPPT). Збільшіть кількість до '+minS+' або візьміть інвертор з нижчою напругою старту.');
         else warn.push('Кількість '+n+' не ділиться на стрінги в діапазоні '+minS+'–'+maxS+'. Візьміть кількість панелей, кратну довжині стрінга.');}
       return {out,warn,lines:[{name:'Сонячна панель '+v.pw+' Вт',unit:'шт',qty:n,kind:'mat'}]};}},
   batt:{hint:'Ємність батареї під навантаження та автономність. Для LiFePO4 глибина розряду 80–90%, для свинцевих — 50%.',f:[
@@ -1462,16 +1467,22 @@ const CF={
         lines:[{name:'Акумуляторний модуль '+nf.format(v.mod)+' кВт·год',unit:'шт',qty:mods,kind:'mat'}]};}},
   inv:{hint:'Потужність інвертора за навантаженням з урахуванням пускового струму насосів і холодильників.',f:[
       ['p','Одночасне навантаження, Вт',5000],['pm','З нього з пусковим струмом (насос, компресор), Вт',1500],['k','Пусковий коефіцієнт',3],['ov','Короткочасне перевантаження інвертора, ×',2],['res','Запас, %',25]],
-    run(v){const cont=v.p*(1+v.res/100),peak=(v.p-v.pm)+v.pm*v.k,need=Math.max(cont,peak/v.ov)/1000,std=[1,2,3,3.6,5,6,8,10,12,15,20,30,50];
+    run(v){const pm=Math.min(v.pm,v.p),cont=v.p*(1+v.res/100),peak=(v.p-pm)+pm*v.k,need=Math.max(cont,peak/v.ov)/1000,std=[1,2,3,3.6,5,6,8,10,12,15,20,30,50];
       const pick=std.find(x=>x>=need)||Math.ceil(need);
       return {out:[{l:'Тривале навантаження із запасом',v:cont,u:'Вт'},{l:'Пікове навантаження',v:peak,u:'Вт'},{l:'Потрібно не менше',v:need,u:'кВт'},{l:'Беріть інвертор',v:pick,u:'кВт',big:1}],
+        warn:v.pm>v.p?['Навантаження з пусковим струмом більше за загальне — пораховано так, ніби все навантаження з пусковим струмом.']:[],
         lines:[{name:'Інвертор '+pick+' кВт',unit:'шт',qty:1,kind:'mat'}]};}},
   cable:{hint:'Переріз за допустимою втратою напруги на лінії туди й назад.',f:[
       ['p','Потужність, Вт',3000],['u','Напруга, В',48],['len','Довжина в один бік, м',10],['drop','Допустима втрата, %',3],['rho','Матеріал жили',0.0175,'select',[['0.0175','Мідь'],['0.028','Алюміній']]]],
-    run(v){const I=v.p/v.u,s=2*v.len*I*v.rho/(v.u*v.drop/100),std=STD_CABLE.find(x=>x>=s)||STD_CABLE[STD_CABLE.length-1],real=2*v.len*I*v.rho/std/v.u*100;
-      const out=[{l:'Струм',v:I,u:'А'},{l:'Розрахунковий переріз',v:s,u:'мм²'},{l:'Беріть переріз',v:std,u:'мм²',big:1},{l:'Втрата на цьому перерізі',v:real,u:'%'}];
-      const warn=s>STD_CABLE[STD_CABLE.length-1]?['Розрахунковий переріз більший за стандартний ряд. Розділіть лінію або підніміть напругу.']:[];
-      return {out,warn,lines:[{name:'Кабель '+String(std).replace('.',',')+' мм²',unit:'м',qty:2*v.len,kind:'mat'}]};}},
+    run(v){const I=v.p/v.u,s=2*v.len*I*v.rho/(v.u*v.drop/100),al=v.rho>0.02,AMP=al?AMP_AL:AMP_CU;
+      const byDrop=STD_CABLE.find(x=>x>=s),byAmp=STD_CABLE.find(x=>AMP[x]&&AMP[x]>=I);
+      const std=Math.max(byDrop||STD_CABLE[STD_CABLE.length-1],byAmp||STD_CABLE[STD_CABLE.length-1]),real=2*v.len*I*v.rho/std/v.u*100;
+      const out=[{l:'Струм',v:I,u:'А'},{l:'Переріз за втратою напруги',v:s,u:'мм²'},{l:'Переріз за нагрівом, не менше',v:byAmp||NaN,u:'мм²'},{l:'Беріть переріз',v:std,u:'мм²',big:1},{l:'Допустимий струм цього перерізу',v:AMP[std]||0,u:'А'},{l:'Втрата на цьому перерізі',v:real,u:'%'}];
+      const warn=[];
+      if(!byDrop||!byAmp){warn.push('Струм або втрата більші, ніж витримує стандартний ряд до 120 мм². Розділіть лінію, підніміть напругу або прокладіть паралельні жили.');out[2].v=byAmp||STD_CABLE[STD_CABLE.length-1];}
+      else if(byAmp>(byDrop||0))warn.push('Переріз збільшено через нагрів: за самою втратою напруги вистачило б '+String(byDrop).replace('.',',')+' мм², але такий кабель не витримає '+nf.format(r2(I))+' А.');
+      warn.push('Допустимий струм — для двох одножильних у трубі. Автомат підбирайте не більший за допустимий струм кабелю.');
+      return {out,warn,lines:[{name:'Кабель '+(al?'алюмінієвий ':'')+String(std).replace('.',',')+' мм²',unit:'м',qty:2*v.len,kind:'mat'}]};}},
   heat:{hint:'Орієнтовна потужність котла та кількість секцій радіаторів. Питома потужність: 30 Вт/м³ для утепленого будинку, 40 — для звичайного, 50 — для погано утепленого.',f:[
       ['a','Площа опалюваних кімнат, м²',80],['h','Висота стелі, м',2.7],['q','Питома потужність, Вт/м³',40],['res','Запас, %',20],['sec','Потужність однієї секції, Вт',150]],
     run(v){const vol=v.a*v.h,kw=vol*v.q/1000*(1+v.res/100),secs=Math.ceil(kw*1000/v.sec);
@@ -1843,7 +1854,8 @@ window.addEventListener('scroll',()=>{const y=window.scrollY>6;if(document.body.
 function updateTotalsUI(c){
   const t=totals(c);
   const set=(k,v)=>{const e=$('[data-t="'+k+'"]');if(e)e.textContent=money(v);};
-  set('works',t.works);set('mats',t.mats);set('due',t.due);
+  set('works',t.works);set('mats',t.mats);set('due',Math.abs(t.due));
+  {const e=$('[data-t="duel"]');if(e)e.textContent=t.due<0?'Переплата':'До сплати';}
   ['total','bar'].forEach(k=>{const e=$('[data-t="'+k+'"]');if(e)tweenMoney(e,t.total);});
 }
 
@@ -2342,7 +2354,7 @@ function totalRows(e){
   if(o.disc&&t.disc>0)rows.push(['Знижка '+nf.format(num(e.c.discount))+'%','−'+e.money(t.disc)]);
   if(o.extra&&t.extra)rows.push(['Виїзд, доставка',e.money(t.extra)]);
   rows.push(['РАЗОМ',e.money(t.total),1]);
-  if(o.prepaid&&t.prepaid){rows.push(['Передоплата',e.money(t.prepaid)]);rows.push(['До сплати',e.money(t.due),1]);}
+  if(o.prepaid&&t.prepaid){rows.push(['Передоплата',e.money(t.prepaid)]);rows.push(t.due<0?['Переплата',e.money(-t.due),1]:['До сплати',e.money(t.due),1]);}
   return rows;
 }
 function estText(e){
