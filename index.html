@@ -566,7 +566,6 @@ body::before{background:var(--glass);-webkit-backdrop-filter:blur(18px);backdrop
 #boot .word{font-size:28px;font-weight:800;letter-spacing:-.03em;line-height:1;white-space:nowrap;display:flex}
 #boot .word span{display:inline-block;opacity:0;transform:translateY(12px);filter:blur(4px);animation:bChar .6s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(1.05s + var(--i)*45ms)}
 #boot .word .g{color:var(--accent)} #boot .word .w{color:var(--pro)} #boot .word .sp{width:7px}
-#boot .tag{font-size:12px;letter-spacing:.32em;text-transform:uppercase;color:var(--muted);margin-top:-10px;opacity:0;animation:bTag .8s ease 1.65s forwards}
 #boot .bar{width:120px;height:3px;border-radius:3px;background:var(--line);overflow:hidden;opacity:0;animation:bFade .4s ease 2.3s forwards}
 #boot .bar i{display:block;width:40%;height:100%;border-radius:3px;background:var(--accent);box-shadow:0 0 8px var(--glow);animation:bLoad 1.1s cubic-bezier(.6,0,.4,1) infinite}
 @keyframes bGrid{to{opacity:.55}}
@@ -579,7 +578,6 @@ body::before{background:var(--glass);-webkit-backdrop-filter:blur(18px);backdrop
 @keyframes bLetter{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
 @keyframes bRing{0%{opacity:.8;transform:scale(1)}100%{opacity:0;transform:scale(2)}}
 @keyframes bChar{to{opacity:1;transform:none;filter:none}}
-@keyframes bTag{from{opacity:0;letter-spacing:.6em}to{opacity:1;letter-spacing:.32em}}
 @keyframes bFade{to{opacity:1}}
 @keyframes bFloat{50%{transform:translateY(-4px)}}
 @keyframes bLoad{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
@@ -653,6 +651,37 @@ html::after{content:"";position:fixed;inset:0;z-index:99;pointer-events:none;opa
 .sec-h h2,.card>h2,.card h2{letter-spacing:-.01em}
 .listhead>span:first-child{text-transform:uppercase;letter-spacing:.08em;font-size:11.5px;font-weight:600}
 @media (prefers-reduced-motion:reduce){.rip{display:none}}
+
+/* ===== перемикач теми в шапці: сонце, що крутиться / фіолетовий місяць із зірочками ===== */
+.appbar{grid-template-columns:minmax(86px,1fr) auto minmax(86px,1fr);gap:4px}
+.appbar .logo{font-size:clamp(21px,calc(11.3vw - 18px),27px)}
+.ab-l{display:flex;justify-content:flex-start}
+.ab-r{display:flex;justify-content:flex-end;gap:2px}
+.appbar .ab-r .ico,.appbar .syncdot{width:42px;height:42px}
+.thm svg{width:26px;height:26px;overflow:visible}
+.thm g{transform-box:view-box;transform-origin:12px 12px;transition:transform .6s cubic-bezier(.34,1.4,.5,1),opacity .35s ease}
+.thm .sun{color:#F5A524;opacity:0;transform:rotate(-90deg) scale(.3)}
+.thm .sun circle{fill:#FFC53D;stroke:#F5A524;stroke-width:1.4}
+.thm .sun .rays{fill:none;stroke:#F5A524;stroke-width:1.9;stroke-linecap:round;animation:thSpin 10s linear infinite}
+.thm .moon{opacity:1;transform:none}
+.thm .moon .mb{fill:#4A2DB4;stroke:#7B5CF0;stroke-width:1.1;filter:drop-shadow(0 0 6px rgba(110,80,235,.6))}
+.thm .moon .st{fill:#CDBFFF;stroke:none;transform-box:fill-box;transform-origin:center;animation:thTw 2.4s ease-in-out infinite}
+.thm .moon .s2{animation-delay:.8s;animation-duration:2s}
+.thm .moon .s3{animation-delay:1.5s;animation-duration:2.8s}
+:root[data-theme="light"] .thm .sun{opacity:1;transform:none}
+:root[data-theme="light"] .thm .moon{opacity:0;transform:rotate(90deg) scale(.3)}
+.thm:active svg{transform:scale(.85)}
+.thm svg{transition:transform .3s cubic-bezier(.34,1.5,.5,1)}
+@keyframes thSpin{to{transform:rotate(360deg)}}
+@keyframes thTw{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.15;transform:scale(.45)}}
+@media (prefers-reduced-motion:reduce){.thm .rays,.thm .st{animation:none!important}}
+
+/* поля з ціною в списку — однакової ширини */
+.c-sum{width:136px;min-width:0;padding:12px 10px}
+.c-sum b{font-size:17px}
+.c-sum b.lg{font-size:15px;line-height:1.15}.c-sum b.xl{font-size:13px}
+.c-sum b .cur{display:block;font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--muted);text-transform:none;margin-top:2px}
+@media (max-width:380px){.c-sum{width:auto}}
 @media (prefers-reduced-motion:reduce){
   #boot *,#boot *::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important}
   #boot .beam{display:none}
@@ -673,7 +702,6 @@ html::after{content:"";position:fixed;inset:0;z-index:99;pointer-events:none;opa
       <div class="ring"></div><div class="ring r2"></div>
     </div>
     <div class="word"><span class="g" style="--i:0">E</span><span class="g" style="--i:1">k</span><span class="g" style="--i:2">o</span><span class="g" style="--i:3">K</span><span class="g" style="--i:4">l</span><span class="g" style="--i:5">i</span><span class="g" style="--i:6">m</span><span class="g" style="--i:7">a</span><span class="g" style="--i:8">t</span><span class="sp" style="--i:9"></span><span class="w" style="--i:10">P</span><span class="w" style="--i:11">r</span><span class="w" style="--i:12">o</span></div>
-    <div class="tag">Сонце · Тепло · Світло</div>
     <div class="bar"><i></i></div>
   </div>
 </div>
@@ -1029,7 +1057,8 @@ const P={
 };
 const ic=(k,cls)=>`<svg class="i ${cls||''}" viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>`;
 const TABS=[['clients','Клієнти'],['calc','Розрахунки'],['prices','Прайс']];
-const appbar=()=>`<header class="appbar"><button class="syncdot ${S.sync}" data-act="syncInfo"><i></i></button><div class="logo" aria-label="EkoKlimat Pro"><span class="eko">EkoKlimat</span><span class="pro">Pro</span></div><button class="ico ghost" data-act="tab" data-v="settings" aria-label="Налаштування">${ic('gear')}</button></header>`;
+const THM_SVG=`<svg viewBox="0 0 24 24" aria-hidden="true"><g class="sun"><g class="rays"><path d="M12 1.8v2.6M12 19.6v2.6M1.8 12h2.6M19.6 12h2.6M4.8 4.8l1.8 1.8M17.4 17.4l1.8 1.8M4.8 19.2l1.8-1.8M17.4 6.6l1.8-1.8"/></g><circle cx="12" cy="12" r="4.4"/></g><g class="moon"><path class="mb" d="M19.6 14.6A8 8 0 1 1 9.4 4.4a6.4 6.4 0 0 0 10.2 10.2z"/><path class="st s1" d="M18.20 0.60L19.10 2.70L21.20 3.60L19.10 4.50L18.20 6.60L17.30 4.50L15.20 3.60L17.30 2.70z"/><path class="st s2" d="M22.00 7.50L22.63 8.97L24.10 9.60L22.63 10.23L22.00 11.70L21.37 10.23L19.90 9.60L21.37 8.97z"/><path class="st s3" d="M13.40 0.00L13.88 1.12L15.00 1.60L13.88 2.08L13.40 3.20L12.92 2.08L11.80 1.60L12.92 1.12z"/></g></svg>`;
+const appbar=()=>`<header class="appbar"><div class="ab-l"><button class="syncdot ${S.sync}" data-act="syncInfo"><i></i></button></div><div class="logo" aria-label="EkoKlimat Pro"><span class="eko">EkoKlimat</span><span class="pro">Pro</span></div><div class="ab-r"><button class="ico ghost thm" data-act="themeFlip" aria-label="Змінити тему: світла або темна">${THM_SVG}</button><button class="ico ghost" data-act="tab" data-v="settings" aria-label="Налаштування">${ic('gear')}</button></div></header>`;
 
 /* ---------- views ---------- */
 function authView(){
@@ -1106,6 +1135,13 @@ function snippet(text,q){
   const a=Math.max(0,i-36),b=Math.min(s.length,i+q.length+60);
   return (a>0?'…':'')+hl(s.slice(a,b),q)+(b<s.length?'…':'');
 }
+/* сума в картці: довгі числа — валюта окремим рядком, щоб поле ціни було однаковим */
+function sumHTML(v){
+  if(!v)return '<b class="mono">—</b>';
+  const n=nf.format(r2(v));
+  if(money(v).length<=11)return `<b class="mono">${esc(money(v))}</b>`;
+  return `<b class="mono lg${n.length>12?' xl':''}">${esc(n)}<small class="cur">${esc(S.settings.cur)}</small></b>`;
+}
 function clistHTML(){
   const all=live();
   if(!all.length){
@@ -1139,7 +1175,7 @@ function clistHTML(){
         ${inNotes?`<span class="c-snip"><em>Нотатки</em>${snippet(nt,q)||esc(nt.slice(0,90))}</span>`:''}
         ${ml.length?`<span class="c-snip"><em>Кошторис</em>${hl(ml[0].name,q)}${ml.length>1?` <span class="muted">і ще ${ml.length-1}</span>`:''}</span>`:''}
         ${meta.length?`<span class="c-meta">${meta.join('')}</span>`:''}</span>
-      <span class="c-sum ${t.total?'':'zero'}"${t.total?' data-act="peek"':''}><small>Всього</small><span class="sv"><b class="mono">${t.total?esc(money(t.total)):'—'}</b>${t.total?'<i class="spo" aria-hidden="true"></i>':''}</span></span></button>`;
+      <span class="c-sum ${t.total?'':'zero'}"${t.total?' data-act="peek"':''}><small>Всього</small><span class="sv">${sumHTML(t.total)}${t.total?'<i class="spo" aria-hidden="true"></i>':''}</span></span></button>`;
   }).join('');
 }
 
@@ -1942,6 +1978,12 @@ const ACT={
     const i=S.prices.findIndex(p=>p.id===b.dataset.id);if(i<0)return;
     const gone=S.prices.splice(i,1)[0];touch('prices');closeSheet();render();
     toast('Позицію прайсу видалено','Повернути',()=>{S.prices.splice(Math.min(i,S.prices.length),0,gone);touch('prices');render();});
+  },
+  themeFlip(){
+    const t=THEME()==='light'?'dark':'light';buzz(10);
+    const sg=$('.sg.two');if(sg){sg.style.setProperty('--i',t==='light'?1:0);sg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.v===t));}
+    if(document.startViewTransition&&!RM()){try{document.startViewTransition(()=>setTheme(t));return;}catch(e){}}
+    setTheme(t);
   },
   theme(b){
     const t=b.dataset.v;if(t===THEME())return;buzz();
